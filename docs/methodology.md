@@ -32,7 +32,7 @@ Each step is a constraint. A constraint that cannot be met ends the run, and the
 
 - Run paired trials in a sandbox that cannot affect the live setup, such as a branch, worktree or scratch copy: a baseline without the mechanism and an adapted version with it, on the same tasks and settings.
 - Include one real past failure the mechanism should catch. Record every command and exit code. [probe-network-access.md](probe-network-access.md) shows the expected standard, failures included.
-- Call it improved only when the gain exceeds run-to-run noise. Otherwise report no gain or inconclusive and stop. [experiments/report.md](experiments/report.md) is a worked example.
+- Call it improved only when the gain exceeds run-to-run noise. Otherwise report no gain or inconclusive and stop. [../benchmarks/report.md](../benchmarks/report.md) is a worked example.
 
 ### 5. Sign the vow and arm the backlash
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Paired audit eval: Baseline vs Targeted-Audit-Only vs Skill-Hunter. Stdlib only.
 
-Usage: python3 docs/experiments/run_audit_eval.py  (writes docs/experiments/results.csv)
+Usage: python3 benchmarks/run_audit_eval.py  (writes benchmarks/results.csv)
 Rules (from docs/literature-review-skills.md: pstack reflect/correct, anthropics quick_validate,
 superpowers writing-skills):
   R1 frontmatter: '---' block, non-empty name and description, name == folder, [a-z0-9-]{1,64}
@@ -13,7 +13,7 @@ Labels come from the mutation that built each case, never from any detector.
 import csv, math, os, random, re, subprocess, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))
+ROOT = os.path.dirname(HERE)
 ALLOWED = {"name", "description", "license", "allowed-tools", "metadata", "compatibility",
            "disable-model-invocation"}
 ARMS = ["baseline", "targeted_audit", "skill_hunter"]

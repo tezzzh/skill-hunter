@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Plot results.csv -> figures/audit_vow_comparison.png (300 DPI, 95% bootstrap CI error bars).
 
-Usage: <python-with-matplotlib> docs/experiments/plot_results.py
+Usage: <python-with-matplotlib> benchmarks/plot_results.py
 """
 import csv, os, sys
 

@@ -33,6 +33,7 @@ The name and the rules come from Yoshihiro Togashi's manga *Hunter x Hunter* (ã€
 
 - `skills/<name>/SKILL.md`: skills, each with `name`, `description` and `disable-model-invocation` frontmatter (see [skills/README.md](skills/README.md))
 - `docs/`: method notes, probe log and literature reviews (see [docs/README.md](docs/README.md))
+- `benchmarks/`: paired audit/vow evaluation scripts, `results.csv`, figure and [benchmarks/report.md](benchmarks/report.md)
 - Verification: `./scripts/verify-docs.sh` (see [AGENTS.md](AGENTS.md))
 
 Changes currently arrive as pull requests from tez-loop.

@@ -4,7 +4,7 @@
 
 ## 预注册假设
 
-规则来源于 [../literature-review-skills.md](../literature-review-skills.md)：pstack `reflect`/`correct` 要求能强制执行的规则写成检查，不写成散文；anthropics `quick_validate.py` 对 frontmatter 字段设白名单；superpowers 要求 `name` 与目录名一致。脚本据此实现四条规则：R1 frontmatter 完整且 `name` 与目录名一致，R2 不出现多余字段，R3 含 must/never/always 的规则行必须附带一条反引号命令，R4 `## Verify` 代码块必须能在临时目录里以退出码 0 运行。
+规则来源于 [../docs/literature-review-skills.md](../docs/literature-review-skills.md)：pstack `reflect`/`correct` 要求能强制执行的规则写成检查，不写成散文；anthropics `quick_validate.py` 对 frontmatter 字段设白名单；superpowers 要求 `name` 与目录名一致。脚本据此实现四条规则：R1 frontmatter 完整且 `name` 与目录名一致，R2 不出现多余字段，R3 含 must/never/always 的规则行必须附带一条反引号命令，R4 `## Verify` 代码块必须能在临时目录里以退出码 0 运行。
 
 - H1：Skill-Hunter（R1–R4）的 F1 高于 Baseline 和 Targeted-Audit-Only，且配对差值的 95% CI 不包含 0。
 - H2：对 prose-only 陷阱，Skill-Hunter 的检出率高于另外两组。
@@ -26,8 +26,8 @@
 ## 复现步骤
 
 ```bash
-python3 docs/experiments/run_audit_eval.py          # stdlib only; writes results.csv
-~/.pyenv/versions/simple-flow-env/bin/python3 docs/experiments/plot_results.py
+python3 benchmarks/run_audit_eval.py          # stdlib only; writes results.csv
+~/.pyenv/versions/simple-flow-env/bin/python3 benchmarks/plot_results.py
 ```
 
 本机默认的 `/usr/local/bin/python3`（3.9.1）装的是 x86_64 版 numpy，在 arm64 上无法导入，所以绘图改用 pyenv 环境里的 Python 3.8.8 + matplotlib 3.4.2。两个解释器运行 `run_audit_eval.py` 的输出逐字节相同。
