@@ -6,4 +6,6 @@ Notes for this project go in this folder.
 - [probe-network-access.md](probe-network-access.md): network probe and top-level listings of anthropics/skills and stablyai/orca
 - [literature-review-skills.md](literature-review-skills.md): source-level review of open-source skill ecosystems (pstack, superpowers, anthropics/skills, vercel-labs/agent-skills)
 - [literature-review-papers.md](literature-review-papers.md): seven core papers (Voyager, ExpeL, AWM, SkillWeaver, GEPA, SkillsBench, Demystifying Agent Skills) checked against arXiv, with design constraints and gaps for skill-hunter
+- [literature-review.md](literature-review.md): rounds 2 and 3 of the literature review, with a strong-baseline comparison for targeted audit, architecture drift and Policy-as-Code, and an exhaustive public benchmark search
+- [empirical-study-plan.md](empirical-study-plan.md): frozen Wave 2 plan covering RQs, the three-tier real corpus, annotation protocol, statistics, figures, case studies and Wave 3 example criteria (not yet run)
 - [../benchmarks/report.md](../benchmarks/report.md): paired evaluation of targeted audit and executable vow checks (Constraints & Vows), with results, bootstrap CIs and figures
