@@ -1,5 +1,7 @@
 # skill-hunter
 
+> **Status: experimental, under development.** skill-hunter is a research project. Its rules and evaluation are still changing, and no claim is made yet about whether it works better or worse than other approaches.
+
 skill-hunter (盗贼的极意) is a meta-skill for targeted audit and steal. The user names one source repo and the mechanism in it. skill-hunter pins that source, audits the user's real files against it, and proposes stealing the mechanism only under an explicit vow that carries an executable check and a rollback. It does not explore: it does not search skill indexes or build a pool of candidates.
 
 The skill itself is [skills/skill-hunter/SKILL.md](skills/skill-hunter/SKILL.md).
