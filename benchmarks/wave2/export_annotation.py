@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """Export double-blind annotation templates from pilot_corpus.jsonl.
 
-    python3 benchmarks/wave2/export_annotation.py [--seed 20270102]
+    python3 benchmarks/wave2/export_annotation.py [--seed 20270102] [--corpus pilot|batch1]
 
 Writes annotation/packet_A.jsonl and annotation/packet_B.jsonl (one per annotator)
-and annotation/key.csv (blind id -> item id, kept for the adjudicator).
+and annotation/key.csv (blind id -> item id, kept for the adjudicator). With
+--corpus batch1 it reads batch1_corpus.jsonl and writes to annotation/batch1/.
 Each packet holds the same items in a different seeded order under opaque ids.
 It strips extractor_hypothesis, handbook_overlap, evidence roles and any system output, so
 annotators see only evidence. Before writing, it checks that the corpus still
-matches pilot_corpus.sha256.
+matches its .sha256 file. After writing, it also checks that no original item id
+appears in either packet.
 """
 import argparse
 import csv
@@ -36,24 +38,27 @@ def strip(obj):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int, default=20270102)
+    ap.add_argument("--corpus", choices=["pilot", "batch1"], default="pilot")
     args = ap.parse_args()
+    name = "%s_corpus" % args.corpus
+    out = OUT if args.corpus == "pilot" else os.path.join(OUT, args.corpus)
 
-    corpus = os.path.join(HERE, "pilot_corpus.jsonl")
+    corpus = os.path.join(HERE, name + ".jsonl")
     with open(corpus, "rb") as fh:
         data = fh.read()
-    with open(os.path.join(HERE, "pilot_corpus.sha256")) as fh:
+    with open(os.path.join(HERE, name + ".sha256")) as fh:
         want = fh.read().split()[0]
     if hashlib.sha256(data).hexdigest() != want:
-        raise SystemExit("pilot_corpus.jsonl does not match pilot_corpus.sha256; refusing to export")
+        raise SystemExit("%s.jsonl does not match %s.sha256; refusing to export" % (name, name))
     items = [json.loads(l) for l in data.decode("utf-8").splitlines() if l.strip()]
 
-    os.makedirs(OUT, exist_ok=True)
+    os.makedirs(out, exist_ok=True)
     rng = random.Random(args.seed)
     key_rows = []
     for ann in ("A", "B"):
         order = items[:]
         rng.shuffle(order)
-        with open(os.path.join(OUT, "packet_%s.jsonl" % ann), "w", encoding="utf-8") as fh:
+        with open(os.path.join(out, "packet_%s.jsonl" % ann), "w", encoding="utf-8") as fh:
             for n, it in enumerate(order, 1):
                 blind = "%s-%02d" % (ann, n)
                 key_rows.append({"blind_id": blind, "annotator": ann, "item_id": it["id"]})
@@ -69,18 +74,22 @@ def main():
                         "notes": "",
                     },
                 }, ensure_ascii=False) + "\n")
-    with open(os.path.join(OUT, "key.csv"), "w", newline="") as fh:
+    with open(os.path.join(out, "key.csv"), "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=["blind_id", "annotator", "item_id"])
         w.writeheader()
         w.writerows(key_rows)
     # Leak check: the packets must not contain hidden field names.
     for ann in ("A", "B"):
-        with open(os.path.join(OUT, "packet_%s.jsonl" % ann), encoding="utf-8") as fh:
+        with open(os.path.join(out, "packet_%s.jsonl" % ann), encoding="utf-8") as fh:
             text = fh.read()
         for k in HIDDEN | HIDDEN_NESTED:
             if '"%s"' % k in text:
                 raise SystemExit("packet_%s leaks field %s" % (ann, k))
-    print("wrote annotation/packet_A.jsonl, packet_B.jsonl (%d items each), key.csv" % len(items))
+        for it in items:
+            if it["id"] in text:
+                raise SystemExit("packet_%s leaks item id %s" % (ann, it["id"]))
+    rel = os.path.relpath(out, HERE)
+    print("wrote %s/packet_A.jsonl, packet_B.jsonl (%d items each), key.csv" % (rel, len(items)))
 
 
 if __name__ == "__main__":

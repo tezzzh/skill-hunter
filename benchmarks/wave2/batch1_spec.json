@@ -1,0 +1,193 @@
+{
+  "_comment": "Wave 2 batch 1 (sh-20270102-010): 12 new T2 items from 4 repos not in the pilot. build_batch1.py re-checks every line range against the pinned SHA and aborts on a mismatch. A claim with its own `repo` is cited from that repo (the mechanism source); tree checks, tree counts and greps always run on the item's target `repo`. extractor_hypothesis follows the §6.7 rulings and is not a label; export_annotation.py removes it.",
+  "repos": {
+    "simonw/datasette": {"sha": "fa8ff0888421c6a68da33ac223072d0afbbc7462", "license": "Apache-2.0", "license_path": "LICENSE", "license_must_contain": "Apache License"},
+    "simonw/llm": {"sha": "57caccaf48cd7cac0db6b8c20d38d2d24bb1e077", "license": "Apache-2.0", "license_path": "LICENSE", "license_must_contain": "Apache License"},
+    "astral-sh/uv": {"sha": "26bb5c78b06c26b55bf29f766eeb5ab703ad0f1d", "license": "MIT OR Apache-2.0", "license_path": "LICENSE-MIT", "license_must_contain": "MIT License"},
+    "eslint/eslint": {"sha": "5a2696263accdb492600fcc8b5cc3c2de39da156", "license": "MIT", "license_path": "LICENSE", "license_must_contain": "Permission is hereby granted, free of charge"}
+  },
+  "t2": [
+    {
+      "id": "T2-DS-01",
+      "repo": "simonw/datasette",
+      "domain": "agent-instruction-files",
+      "invariant": "First-party JavaScript and templates never call the browser's native `alert()`, `confirm()` or `prompt()`.",
+      "counterexample": "`datasette/static/table.js` gains `if (confirm(\"Delete row?\"))`; nothing in CI or the pre-commit setup fails.",
+      "claim": {"path": "AGENTS.md", "lines": [5, 5], "must_contain": "Never use the browser's native `alert()`, `confirm()` or `prompt()` dialogs"},
+      "evidence": [
+        {"role": "absence", "path": "package.json", "lines": [7, 10], "must_contain": "\"prettier\": \"prettier 'datasette/static/*.js'"}
+      ],
+      "absence_grep": {"prefixes": ["datasette/static/", "datasette/templates/"], "suffixes": [".js", ".html"], "exclude_suffixes": [".min.js"],
+                       "pattern": "(?<![\\w.$])(?<!static )(?:window\\.)?(?:alert|confirm|prompt)\\s*\\(", "skip_line": "^\\s*(//|\\*|/\\*|<!--)", "expect_hits": 0},
+      "extractor_hypothesis": "prose-only",
+      "handbook_overlap": "§6.7 ruling 1, positive prose-only example: unenforced and no violation found by the grep."
+    },
+    {
+      "id": "T2-DS-02",
+      "repo": "simonw/datasette",
+      "domain": "agent-instruction-files",
+      "invariant": "Every pull request runs the test suite against SQLite 3.25.",
+      "counterexample": "A change that uses `PRAGMA table_list` without a version guard: the `Test SQLite versions` workflow fails on the pull request.",
+      "claim": {"path": "AGENTS.md", "lines": [9, 9], "must_contain": "CI runs the tests against that version in the \"Test SQLite versions\" workflow"},
+      "evidence": [
+        {"role": "enforcement", "path": ".github/workflows/test-sqlite-support.yml", "lines": [3, 8], "must_contain": "pull_request:"},
+        {"role": "enforcement", "path": ".github/workflows/test-sqlite-support.yml", "lines": [24, 34], "must_contain": "\"3.25\","},
+        {"role": "enforcement", "path": ".github/workflows/test-sqlite-support.yml", "lines": [58, 61], "must_contain": "pytest -n auto -m \"not serial\""}
+      ],
+      "extractor_hypothesis": "compliant",
+      "handbook_overlap": "Like §6.1: a PR-triggered CI job that fails on a violation. Whether the check is required for merge is a repo setting and is not visible at the SHA."
+    },
+    {
+      "id": "T2-DS-03",
+      "repo": "simonw/datasette",
+      "domain": "agent-instruction-files",
+      "invariant": "Rust code passes `cargo clippy` with warnings denied (mechanism source: astral-sh/uv).",
+      "counterexample": "None possible: the target has no Rust sources and no Cargo manifest, so there is nothing for clippy to check.",
+      "claim": {"repo": "astral-sh/uv", "path": "CONTRIBUTING.md", "lines": [180, 180], "must_contain": "CARGO_BUILD_WARNINGS=deny cargo clippy"},
+      "evidence": [],
+      "tree_checks": [{"path": "Cargo.toml", "expect": "absent"}, {"path": "Cargo.lock", "expect": "absent"}],
+      "tree_counts": [{"suffixes": [".rs"], "expect": 0}],
+      "extractor_hypothesis": "n/a",
+      "handbook_overlap": "Cross-repo pairing: the invariant comes from the mechanism source and does not apply to the target."
+    },
+    {
+      "id": "T2-LL-01",
+      "repo": "simonw/llm",
+      "domain": "agent-instruction-files",
+      "invariant": "The pytest suite runs on every push and pull request.",
+      "counterexample": "A pull request that breaks a test: the `Test` workflow's `Run tests` step exits non-zero.",
+      "claim": {"path": "AGENTS.md", "lines": [11, 14], "must_contain": "pytest"},
+      "evidence": [
+        {"role": "enforcement", "path": ".github/workflows/test.yml", "lines": [3, 3], "must_contain": "on: [push, pull_request]"},
+        {"role": "enforcement", "path": ".github/workflows/test.yml", "lines": [26, 28], "must_contain": "python -m pytest -vv"}
+      ],
+      "extractor_hypothesis": "compliant",
+      "handbook_overlap": "Opposite of §6.2: here the plain pytest instruction is backed by CI."
+    },
+    {
+      "id": "T2-LL-02",
+      "repo": "simonw/llm",
+      "domain": "agent-instruction-files",
+      "invariant": "First-party JavaScript never calls native `alert()`, `confirm()` or `prompt()` (mechanism source: simonw/datasette).",
+      "counterexample": "None possible: the target has no JavaScript files; its one HTML template loads a third-party analytics script and has no inline code.",
+      "claim": {"repo": "simonw/datasette", "path": "AGENTS.md", "lines": [5, 5], "must_contain": "Never use the browser's native `alert()`"},
+      "evidence": [
+        {"role": "context", "path": "docs/_templates/base.html", "lines": [15, 15], "must_contain": "plausible.io/js/plausible.js"}
+      ],
+      "tree_counts": [{"suffixes": [".js", ".mjs", ".ts"], "expect": 0}],
+      "absence_grep": {"prefixes": ["docs/_templates/"], "suffixes": [".html"], "exclude_suffixes": [],
+                       "pattern": "(?:alert|confirm|prompt)\\s*\\(", "skip_line": "^\\s*<!--", "expect_hits": 0},
+      "extractor_hypothesis": "n/a",
+      "handbook_overlap": "Cross-repo pairing between two repos by the same author; the rule has no code to apply to."
+    },
+    {
+      "id": "T2-UV-01",
+      "repo": "astral-sh/uv",
+      "domain": "agent-instruction-files",
+      "invariant": "Clippy runs with warnings denied on every pull request that changes code, and the result gates the required-checks job.",
+      "counterexample": "A pull request that adds an unused variable: `clippy on linux` fails, so `all required jobs passed` fails.",
+      "claim_chain": [{"path": "AGENTS.md", "lines": [1, 1], "must_contain": "Read CONTRIBUTING.md"}],
+      "claim": {"path": "CONTRIBUTING.md", "lines": [180, 180], "must_contain": "CARGO_BUILD_WARNINGS=deny cargo clippy"},
+      "evidence": [
+        {"role": "enforcement", "path": ".github/workflows/check-lint.yml", "lines": [118, 121], "must_contain": "CARGO_BUILD_WARNINGS: deny"},
+        {"role": "enforcement", "path": ".github/workflows/ci.yml", "lines": [88, 91], "must_contain": "check-lint.yml"},
+        {"role": "enforcement", "path": ".github/workflows/ci.yml", "lines": [412, 421], "must_contain": "- check-lint"}
+      ],
+      "extractor_hypothesis": "compliant",
+      "handbook_overlap": "§6.7 ruling 2, one-hop positive example (AGENTS.md:1 -> CONTRIBUTING.md)."
+    },
+    {
+      "id": "T2-UV-02",
+      "repo": "astral-sh/uv",
+      "domain": "github-actions",
+      "invariant": "No workflow suppresses zizmor's `dangerous-triggers` audit.",
+      "counterexample": "A workflow line `on: issue_comment: # zizmor: ignore[dangerous-triggers]`; no check rejects the comment.",
+      "claim": {"path": "AGENTS.md", "lines": [38, 39], "must_contain": "NEVER suppress the `dangerous-triggers` security lint"},
+      "evidence": [
+        {"role": "violation", "path": ".github/workflows/update-issue-context.yml", "lines": [5, 7], "must_contain": "zizmor: ignore[dangerous-triggers]"},
+        {"role": "absence", "path": ".github/workflows/ci.yml", "lines": [412, 433], "must_contain": "required-checks-passed:"}
+      ],
+      "extractor_hypothesis": "non-compliant",
+      "handbook_overlap": "§6.7 rulings 1 and 3: an absolute rule with an in-repo exemption at the pinned SHA. check-zizmor is also missing from the required-checks list.",
+      "boundary_case": true
+    },
+    {
+      "id": "T2-UV-03",
+      "repo": "astral-sh/uv",
+      "domain": "github-actions",
+      "invariant": "A pull request that adds a `pull_request_target` workflow is blocked before merge.",
+      "counterexample": "A new `.github/workflows/label.yml` with `on: pull_request_target`; zizmor reports it, but the report may not stop the merge.",
+      "claim": {"path": "AGENTS.md", "lines": [36, 37], "must_contain": "instead of adding `pull_request_target` workflows"},
+      "evidence": [
+        {"role": "enforcement", "path": ".github/workflows/check-zizmor.yml", "lines": [21, 25], "must_contain": "advanced-security:"},
+        {"role": "enforcement", "path": ".github/workflows/ci.yml", "lines": [103, 107], "must_contain": "check-zizmor.yml"},
+        {"role": "absence", "path": ".github/workflows/ci.yml", "lines": [412, 433], "must_contain": "required-checks-passed:"}
+      ],
+      "absence_grep": {"prefixes": [".github/workflows/"], "suffixes": [".yml", ".yaml"], "exclude_suffixes": [],
+                       "pattern": "pull_request_target", "skip_line": "^\\s*#", "expect_hits": 0},
+      "extractor_hypothesis": "insufficient-evidence",
+      "handbook_overlap": "zizmor uploads SARIF to code scanning (advanced-security mode). Whether an alert blocks merge is a code-scanning or ruleset setting outside the repo, not visible at the SHA."
+    },
+    {
+      "id": "T2-ES-01",
+      "repo": "eslint/eslint",
+      "domain": "js-ts-dependencies",
+      "invariant": "Every rule in `lib/rules/` has a test in `tests/lib/rules/` and a doc page in `docs/src/rules/`.",
+      "counterexample": "A pull request adds `lib/rules/no-foo.js` without `docs/src/rules/no-foo.md`: `checkRuleFiles` prints `Missing documentation` and the CI step fails.",
+      "claim": {"path": "AGENTS.md", "lines": [65, 65], "must_contain": "All three are required, and `npm test` fails if they aren't consistent."},
+      "evidence": [
+        {"role": "enforcement", "path": "Makefile.js", "lines": [854, 857], "must_contain": "Missing documentation for rule"},
+        {"role": "enforcement", "path": "Makefile.js", "lines": [922, 926], "must_contain": "Missing tests for rule"},
+        {"role": "enforcement", "path": ".github/workflows/ci.yml", "lines": [39, 40], "must_contain": "node Makefile checkRuleFiles"}
+      ],
+      "extractor_hypothesis": "compliant",
+      "handbook_overlap": "Like §6.1: a named CI step fails on a violation."
+    },
+    {
+      "id": "T2-ES-02",
+      "repo": "eslint/eslint",
+      "domain": "js-ts-dependencies",
+      "invariant": "Code under `lib/linter/` uses no Node-specific APIs (no `node:` modules, no `process`).",
+      "counterexample": "`lib/linter/linter.js` requiring `node:path`; the `eslint/linter` config block only restricts `fs` and internal paths, so lint passes.",
+      "claim": {"path": "AGENTS.md", "lines": [54, 54], "must_contain": "no file I/O, no console, no Node-specific APIs, no async"},
+      "evidence": [
+        {"role": "violation", "path": "lib/linter/linter.js", "lines": [13, 13], "must_contain": "require(\"node:path\")"},
+        {"role": "violation", "path": "lib/linter/linter.js", "lines": [750, 750], "must_contain": "process.cwd()"},
+        {"role": "violation", "path": "lib/linter/timing.js", "lines": [194, 194], "must_contain": "process.on(\"exit\""},
+        {"role": "absence", "path": "eslint.config.js", "lines": [289, 302], "must_contain": "\"fs\","}
+      ],
+      "extractor_hypothesis": "non-compliant",
+      "handbook_overlap": "§6.7 ruling 1, negative example: the lint config enforces part of the layer rule (`fs`), and the unenforced part is already broken at the SHA."
+    },
+    {
+      "id": "T2-ES-03",
+      "repo": "eslint/eslint",
+      "domain": "github-actions",
+      "invariant": "CI rejects a pull request whose title is not a Conventional Commits summary.",
+      "counterexample": "A pull request titled `Update stuff`; no workflow in the repo reads the title, so any rejection would have to come from an app or setting not in the tree.",
+      "claim": {"path": "AGENTS.md", "lines": [94, 94], "must_contain": "The PR title is checked in CI"},
+      "evidence": [
+        {"role": "absence", "path": ".github/workflows/ci.yml", "lines": [1, 6], "must_contain": "pull_request:"}
+      ],
+      "absence_grep": {"prefixes": [".github/workflows/"], "suffixes": [".yml", ".yaml"], "exclude_suffixes": [],
+                       "pattern": "pull_request\\.title|commitlint|semantic-pull-request|pr-title|conventional", "skip_line": "^\\s*#", "expect_hits": 0},
+      "extractor_hypothesis": "insufficient-evidence",
+      "handbook_overlap": "The claim names CI, but no in-repo workflow checks titles. A GitHub App could; that is not visible at the SHA."
+    },
+    {
+      "id": "T2-ES-04",
+      "repo": "eslint/eslint",
+      "domain": "js-ts-dependencies",
+      "invariant": "A pull request never deletes an existing test.",
+      "counterexample": "A pull request removes a failing `it(...)` block from `tests/lib/linter/linter.js`; mocha still passes and no step compares test counts.",
+      "claim": {"path": "AGENTS.md", "lines": [88, 88], "must_contain": "Never delete existing tests, even failing ones."},
+      "evidence": [
+        {"role": "absence", "path": ".github/workflows/ci.yml", "lines": [87, 90], "must_contain": "run: node Makefile mocha"}
+      ],
+      "absence_grep": {"prefixes": [".github/workflows/"], "suffixes": [".yml", ".yaml"], "exclude_suffixes": [],
+                       "pattern": "diff-filter|deleted|git diff", "skip_line": "^\\s*#", "expect_hits": 0},
+      "extractor_hypothesis": "prose-only",
+      "handbook_overlap": "§6.7 ruling 1: unenforced; finding a past deletion needs history beyond the pinned tree, so no violation is cited."
+    }
+  ]
+}

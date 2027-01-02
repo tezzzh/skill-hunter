@@ -1,0 +1,13 @@
+id,repo,seconds_total,seconds_network,http_requests,cache_hits,bytes_fetched,retries
+T2-DS-01,simonw/datasette,270.31,270.088,96,0,1748557,0
+T2-DS-02,simonw/datasette,1.939,1.936,1,0,1870,0
+T2-DS-03,simonw/datasette,4.116,4.114,1,0,12700,0
+T2-LL-01,simonw/llm,12.652,12.649,4,0,47428,0
+T2-LL-02,simonw/llm,3.024,3.021,1,0,510,0
+T2-UV-01,astral-sh/uv,31.401,31.393,5,0,618167,0
+T2-UV-02,astral-sh/uv,2.296,2.292,1,0,3461,0
+T2-UV-03,astral-sh/uv,134.131,134.097,56,0,533550,0
+T2-ES-01,eslint/eslint,40.8,40.775,5,0,723111,0
+T2-ES-02,eslint/eslint,7.44,7.434,3,0,65453,0
+T2-ES-03,eslint/eslint,25.105,25.098,10,0,23250,0
+T2-ES-04,eslint/eslint,0.004,0.0,0,0,0,0
