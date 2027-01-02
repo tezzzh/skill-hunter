@@ -21,6 +21,10 @@ a ~700 KB tree response). get() compares the bytes received with Content-Length
 when the server sends one and refetches on a mismatch; get_json() also refetches
 when the body is not valid JSON. A body is written to the cache only after it
 passed those checks. Python 3.8+, stdlib only; needs curl.
+
+Auth: if $GITHUB_TOKEN is set, api.github.com requests send it as a header read by
+curl from stdin (`-H @-`), so the token is not in argv. Unauthenticated API calls
+are limited to 60 per hour, which a cold batch-1 run exceeds.
 """
 import hashlib
 import json
@@ -86,10 +90,14 @@ class Fetcher:
 
     def _curl(self, url):
         t0 = time.monotonic()
+        token = os.environ.get("GITHUB_TOKEN", "")
+        auth = url.startswith("https://api.github.com/") and token
         # curl, not urllib: the pilot machine's python.org 3.9 build has no CA bundle
         # (CERTIFICATE_VERIFY_FAILED), while curl uses the system trust store.
         r = subprocess.run(["curl", "-sSfL", "--max-time", "60", "--retry", "2", "-A", self.user_agent,
-                            "-w", SIZE_MARK.decode() + "%{size_download}:%header{content-length}", url],
+                            "-w", SIZE_MARK.decode() + "%{size_download}:%header{content-length}"]
+                           + (["-H", "@-"] if auth else []) + [url],
+                           input=("Authorization: Bearer %s\n" % token).encode() if auth else None,
                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         self.seconds += time.monotonic() - t0
         self.requests += 1
