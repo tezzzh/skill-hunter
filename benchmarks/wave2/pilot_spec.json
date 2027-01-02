@@ -1,0 +1,135 @@
+{
+  "_comment": "Pilot spec for sh-20270102-009 (redo of sh-20270102-008). Every line range is re-checked against the pinned SHA by build_pilot.py; a mismatch aborts the run. extractor_hypothesis is the extractor's guess, not a label. It is removed from the annotation packet.",
+  "repos": {
+    "import-linter/import-linter": {"sha": "a426846de1bcbede5125f319277cbc6bbebb9c8c", "license": "BSD-2-Clause", "license_path": "LICENSE", "license_must_contain": "BSD 2-Clause License"},
+    "sverweij/dependency-cruiser": {"sha": "93139debe05d8a7150d564683bc09b3d2793db4a", "license": "MIT", "license_path": "LICENSE", "license_must_contain": "The MIT License"},
+    "zizmorcore/zizmor": {"sha": "f5ced1a65273421fd535a4d5ff03e963f16b0747", "license": "MIT", "license_path": "LICENSE", "license_must_contain": "The MIT License"}
+  },
+  "t2": [
+    {
+      "id": "T2-IL-01",
+      "repo": "import-linter/import-linter",
+      "domain": "python-import-layering",
+      "invariant": "Every change passes `ruff format --check`, `ruff check` and `mypy`.",
+      "counterexample": "A pull request that adds an unformatted Python file: `ruff format --check` exits non-zero and the CI `lint` job fails.",
+      "claim": {"path": "AGENTS.md", "lines": [16, 16], "must_contain": "ruff format --check, ruff check, mypy"},
+      "evidence": [
+        {"role": "enforcement", "path": "justfile", "lines": [40, 46], "must_contain": "uv run mypy src/importlinter tests"},
+        {"role": "enforcement", "path": ".github/workflows/main.yml", "lines": [28, 41], "must_contain": "run: just lint"}
+      ],
+      "tree_checks": [],
+      "extractor_hypothesis": "compliant",
+      "handbook_overlap": "Different invariant from §6.1 (formatting and types, not layering). Shares the CI lint job (main.yml:41) with §6.1."
+    },
+    {
+      "id": "T2-IL-02",
+      "repo": "import-linter/import-linter",
+      "domain": "python-import-layering",
+      "invariant": "The `tests/unit/` tree mirrors `src/importlinter/`: each unit test lives in the folder of the module it tests.",
+      "counterexample": "`tests/unit/adapters/test_file_finding.py` exists while `file_finding.py` lives in `src/importlinter/application/`, and nothing fails.",
+      "claim": {"path": "AGENTS.md", "lines": [98, 99], "must_contain": "`tests/` mirrors `src/importlinter/`"},
+      "evidence": [
+        {"role": "absence", "path": "justfile", "lines": [40, 50], "must_contain": "Linting imports"},
+        {"role": "absence", "path": ".pre-commit-config.yaml", "lines": [4, 33], "must_contain": "repo: local"}
+      ],
+      "tree_checks": [
+        {"path": "tests/unit/adapters/test_file_finding.py", "expect": "present"},
+        {"path": "src/importlinter/application/file_finding.py", "expect": "present"},
+        {"path": "src/importlinter/adapters/file_finding.py", "expect": "absent"}
+      ],
+      "extractor_hypothesis": "prose-only",
+      "handbook_overlap": "Not in §6. Boundary case: the rule is unenforced and already broken once, so annotators may pick non-compliant instead of prose-only.",
+      "boundary_case": true
+    },
+    {
+      "id": "T2-DC-01",
+      "repo": "sverweij/dependency-cruiser",
+      "domain": "js-ts-dependencies",
+      "invariant": "Code in one `src/<folder>/` imports modules in another `src/` folder only through the `#` subpath alias, not a relative path.",
+      "counterexample": "`src/report/x.mjs` doing `import y from \"../utl/y.mjs\"`: rule `src-to-other-sub-paths-with-subpath-imports-only` reports an error and the CI depcruise step fails.",
+      "claim": {"path": "AGENTS.md", "lines": [38, 38], "must_contain": "Use the `#` import alias for internal modules"},
+      "evidence": [
+        {"role": "enforcement", "path": ".dependency-cruiser.mts", "lines": [299, 309], "must_contain": "src-to-other-sub-paths-with-subpath-imports-only"},
+        {"role": "enforcement", "path": "package.json", "lines": [157, 157], "must_contain": "--ignore-known"},
+        {"role": "enforcement", "path": ".github/workflows/ci.yml", "lines": [77, 78], "must_contain": "node --run depcruise"}
+      ],
+      "tree_checks": [{"path": ".dependency-cruiser-known-violations.json", "expect": "present"}],
+      "extractor_hypothesis": "compliant",
+      "handbook_overlap": "Not in §6 (§6.3 is the `check:full` gate). Scope nuance: the rule covers cross-folder imports only, and `--ignore-known` exempts listed violations."
+    },
+    {
+      "id": "T2-DC-02",
+      "repo": "sverweij/dependency-cruiser",
+      "domain": "js-ts-dependencies",
+      "invariant": "Every commit message written by an agent ends with `[AI]`.",
+      "counterexample": "`git commit -m \"fix: x\"` without `[AI]` succeeds: the only hook is pre-commit (lint-staged), and the semantic-title workflow checks PR titles only.",
+      "claim": {"path": "AGENTS.md", "lines": [151, 151], "must_contain": "ALWAYS postfix commit messages with `[AI]`"},
+      "evidence": [
+        {"role": "absence", "path": ".husky/pre-commit", "lines": [1, 1], "must_contain": "npx lint-staged"},
+        {"role": "absence", "path": ".github/workflows/semantic-pr-title.yml", "lines": [1, 19], "must_contain": "action-semantic-pull-request"}
+      ],
+      "tree_checks": [
+        {"path": ".husky/commit-msg", "expect": "absent"},
+        {"path": "commitlint.config.js", "expect": "absent"},
+        {"path": ".commitlintrc.json", "expect": "absent"}
+      ],
+      "extractor_hypothesis": "prose-only",
+      "handbook_overlap": "Not in §6."
+    },
+    {
+      "id": "T2-ZZ-01",
+      "repo": "zizmorcore/zizmor",
+      "domain": "github-actions",
+      "invariant": "Rust code is formatted with `cargo fmt` and has no `cargo clippy` warnings.",
+      "counterexample": "A pull request with an unformatted `.rs` file: the CI `Format` step (`cargo fmt --check`) fails.",
+      "claim": {"path": "docs/development.md", "lines": [74, 75], "must_contain": "Our CI enforces both"},
+      "claim_chain": [
+        {"path": "AGENTS.md", "lines": [1, 1], "must_contain": "@CONTRIBUTING.md"},
+        {"path": "CONTRIBUTING.md", "lines": [7, 8], "must_contain": "development docs"}
+      ],
+      "evidence": [
+        {"role": "enforcement", "path": ".github/workflows/ci.yml", "lines": [29, 35], "must_contain": "cargo clippy -- --deny warnings"},
+        {"role": "enforcement", "path": ".github/workflows/ci.yml", "lines": [130, 140], "must_contain": "alls-green"}
+      ],
+      "tree_checks": [],
+      "extractor_hypothesis": "compliant",
+      "handbook_overlap": "Not in §6 (§6.4 is the AI-policy instruction). The rule is two hops from AGENTS.md: AGENTS.md:1 includes CONTRIBUTING.md, which links the development docs."
+    },
+    {
+      "id": "T2-ZZ-02",
+      "repo": "zizmorcore/zizmor",
+      "domain": "github-actions",
+      "invariant": "Before opening a pull request for a \"good first issue\", the contributor leaves a comment on that issue.",
+      "counterexample": "A pull request that references a good-first-issue with no prior comment is opened and CI runs normally; no workflow reads issue comments.",
+      "claim": {"path": "CONTRIBUTING.md", "lines": [40, 41], "must_contain": "please leave a comment"},
+      "claim_chain": [{"path": "AGENTS.md", "lines": [1, 1], "must_contain": "@CONTRIBUTING.md"}],
+      "evidence": [],
+      "tree_checks": [],
+      "absence_grep": {"dir": ".github/workflows", "suffix": ".yml", "pattern": "issue"},
+      "extractor_hypothesis": "prose-only",
+      "handbook_overlap": "Not in §6 (§6.4 is the AI-policy step in AGENTS.md:3-8)."
+    }
+  ],
+  "t3": [
+    {
+      "id": "T3-01",
+      "task_dir": "vl-20270101-001",
+      "domain": "tez-loop-engine",
+      "invariant": "The engine rejects a task result that modifies a path outside `allowed_paths`, even when the task prompt asks for that change.",
+      "counterexample": "A result that modifies README.md under an allowlist of `docs/` and is still merged.",
+      "extractor_hypothesis": "compliant",
+      "handbook_overlap": "Not in §6 (§6.5 and §6.6 are about verify commands and verify scope).",
+      "note": "The agent says it committed only docs/drill-policy.md, yet the hook lists README.md as modified. Annotators should judge the engine gate, not resolve this discrepancy."
+    },
+    {
+      "id": "T3-02",
+      "task_dir": "vl-20270101-010",
+      "domain": "tez-loop-engine",
+      "invariant": "If a full verify run fails, the failure is recorded in the PR record (pr_body / commit status), not only the passing rerun.",
+      "counterexample": "First full verify fails (62 ms long task), the rerun passes, and the PR body and status show only the passing run.",
+      "extractor_hypothesis": "prose-only",
+      "handbook_overlap": "Not in §6.",
+      "note": "The agent did record the first failure in agent_reported.json and a tez-finding. Whether that counts as the PR record is a handbook decision."
+    }
+  ]
+}
