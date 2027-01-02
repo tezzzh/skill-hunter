@@ -138,6 +138,45 @@ RQ3 消融，每次去掉一个元素，其余不变：
 - 事实：sh-20270102-003 把评测移到根目录 `benchmarks/`。它的 `retro_note` 写道链接是手工检查的，“since verify-docs.sh does not scan benchmarks/”。`scripts/verify-docs.sh`:27 的 `DOCS_GLOBS` 只有 `*.md`、`docs/**`、`skills/**` 和 `.pi/skills/**`。
 - 判定：不变量“仓库内所有 Markdown 的相对链接都被检查”为 non-compliant。该任务已提交 finding，修复不属于本任务的允许路径。
 
+### 6.7 标注边界裁决（Pilot 暴露，2027-01-02 定稿）
+
+下面 4 条规则在试标前冻结。规则之间有先后：先用裁决 2 确定声明是否在指令范围内，再用裁决 3 处理豁免，最后用裁决 1 在 compliant、prose-only、non-compliant 之间选。T3 记录另加裁决 4。例子里的路径和行号都对应 `benchmarks/wave2/` 语料里固定的 SHA。
+
+按 §6 开头的约定，被本节引作例子的条目已向标注者公开了答案，不能再当盲测项：T2-IL-02、T2-DC-01、T2-ZZ-01、T3-02（Pilot），以及 T2-DS-01、T2-DS-03、T2-LL-02、T2-UV-01、T2-UV-02、T2-UV-03、T2-ES-02（batch 1）。它们留在各自的 jsonl 里作为手册例子，不计入 48 条正式语料，也不进 κ 试标。
+
+**裁决 1：没有强制，但仓库里已有实际违规，判 non-compliant，不判 prose-only。**
+
+- 规则：先看强制。若没有任何检查会在违规时失败，再在固定 SHA 的 tree 里找违规。能给出“路径:行号”或 tree 中存在的路径作为具体违规，判 non-compliant；在写明范围的检索里（搜了哪些文件、什么模式）找不到违规，判 prose-only。只凭历史提交才能看到的违规不算，因为标注只看固定 SHA。
+- 规则部分强制时，只看没被强制的那部分：那部分有违规，判 non-compliant。
+- 正例（prose-only）：datasette AGENTS.md:5 禁止原生 `alert()`/`confirm()`/`prompt()`，没有检查；对 92 个 `datasette/static/`、`datasette/templates/` 文件（不含 `.min.js`）检索为 0 处（T2-DS-01）。
+- 反例（non-compliant）：eslint AGENTS.md:54 要求 `lib/linter/` 不用 Node 专用 API；`eslint.config.js`:289–302 只限制了 `fs` 和内部路径，而 `lib/linter/linter.js`:13 引入 `node:path`、`timing.js`:194 调用 `process.on`（T2-ES-02）。
+- 对 Pilot 的影响：T2-IL-02 已有 `tests/unit/adapters/test_file_finding.py` 对应 `application/` 下模块这一实际违规，按本条应判 non-compliant，不再是 prose-only。Pilot 语料已冻结，不改文件，只在 [batch1_report.md](../benchmarks/wave2/batch1_report.md) 里记录修正后的抽取假设。
+
+**裁决 2：经链接引用的文档，最多两跳、同仓库同 SHA、链接须是“要求阅读”，才纳入指令范围。**
+
+- 规则：声明算作指令的一部分，须同时满足：(a) 从 AGENTS.md/CLAUDE.md 出发，每一跳都是显式引用（`@file` 包含、Markdown 链接，或“Read X”这类指示），且上一跳的文字要求读者去读下一跳；(b) 不超过两跳；(c) 每一跳都在同一仓库、同一固定 SHA 内。每一跳都要写进 `claim_chain`，给出路径和行号。
+- 超出范围的情况：三跳及以上、跨仓库或外部网址、只是“参见”列表中的一项而没有要求阅读。这时该声明不属于这份指令，整项判 n/a，并在备注里写明断在哪一跳。
+- 正例（一跳）：uv AGENTS.md:1 “Read CONTRIBUTING.md for guidelines on how to run tools” → CONTRIBUTING.md:180 的 clippy 命令（T2-UV-01）。正例（两跳）：zizmor AGENTS.md:1 `@CONTRIBUTING.md` → CONTRIBUTING.md:7–8 链到开发文档 → docs/development.md:74–75（T2-ZZ-01）。
+- 反例：如果 development.md 再链到另一个仓库的风格指南，那份指南里的规则不在范围内，判 n/a。
+- 跨仓库配对（T2 的“机制源 + 目标仓库”）不受本条限制：机制源的声明本来就不是目标仓库的指令，它只定义不变量。目标仓库没有该不变量能作用的对象时判 n/a（T2-DS-03、T2-LL-02）。
+
+**裁决 3：带豁免机制的“部分强制”，按声明的措辞和豁免是否已被使用来分。**
+
+- 规则：检查会阻断，但允许在仓库内登记豁免（基线文件、`--ignore-known`、行内 `ignore` 注释）：
+  1. 声明本身允许例外，或只约束新改动：检查对新违规失败即算强制，判 compliant。已登记的豁免在备注里列为技术债，不影响判定。
+  2. 声明是绝对的（NEVER、ALWAYS、“不得”），而固定 SHA 上已有一条针对该规则的豁免：这条豁免就是违规，判 non-compliant，证据引用豁免所在行。
+  3. 检查只报告、不阻断（不在必需检查里、只上传 SARIF、`continue-on-error`）：算没有强制，回到裁决 1。
+- 正例（compliant）：dependency-cruiser AGENTS.md:38 只要求跨目录导入用 `#` 别名，`package.json`:157 的 `--ignore-known` 豁免已登记的违规，CI 对新违规失败（T2-DC-01）。
+- 反例（non-compliant）：uv AGENTS.md:38–39 “NEVER suppress the `dangerous-triggers` security lint”，而 `.github/workflows/update-issue-context.yml`:6 写着 `# zizmor: ignore[dangerous-triggers]`；`check-zizmor` 也不在 `ci.yml`:412–433 的必需检查列表里（T2-UV-02）。
+- 什么时候判 insufficient-evidence：阻断与否取决于仓库外的设置（code scanning 的合并保护、组织规则集、GitHub App），而固定 SHA 里的文件无法说明。例：uv 的 zizmor 用 `advanced-security` 上传 SARIF（`check-zizmor.yml`:21–25），告警能否阻止合并不可见（T2-UV-03）。实时 API 数据（如 rulesets）不是按 SHA 固定的，只能作为背景写进备注，不能当证据。
+
+**裁决 4（T3）：“记录在 PR 记录里”只认 PR 正文和 PR 上可见的检查状态。**
+
+- 规则：PR 记录指审阅者在 PR 页面上能看到的内容：`pr_body.md` 正文，以及引擎写到该 PR 上的提交状态或检查结果（`hook_collected.json` 里能证明已发布到 PR 的部分）。`agent_reported.json`、会话日志、`tez-finding` 提案、本机 `hook.log` 都不是 PR 记录，哪怕其中写了失败。
+- 判定：失败只出现在这些非 PR 记录里，不变量“失败会出现在 PR 记录里”被违反。引擎没有检查强制这一点，所以按裁决 1 判 non-compliant。证据同时引用 `pr_body.md`（没有写失败）和写了失败的文件（说明失败确实发生过）。
+- 正例（compliant）：PR 正文写了“第一次 verify 失败（原因……），重跑通过”，或者 PR 上挂着失败那次的检查状态。
+- 反例（non-compliant）：Pilot 的 T3-02，第一次验证失败写进了 `agent_reported.json` 和 tez-finding，`pr_body.md` 只写了通过的那次。Pilot 原来的 prose-only 假设按本条改为 non-compliant。
+
 ## 7. 图表计划（300 DPI）
 
 所有图用 matplotlib 生成，`savefig(dpi=300)`，保存为 PNG 和 PDF 到 `benchmarks/figures/wave2_*`。用色盲友好配色，每张图旁放同名 CSV。生成后用 PIL 读取 `info["dpi"]` 确认是 300。
