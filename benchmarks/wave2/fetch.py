@@ -94,7 +94,7 @@ class Fetcher:
         auth = url.startswith("https://api.github.com/") and token
         # curl, not urllib: the pilot machine's python.org 3.9 build has no CA bundle
         # (CERTIFICATE_VERIFY_FAILED), while curl uses the system trust store.
-        r = subprocess.run(["curl", "-sSfL", "--max-time", "60", "--retry", "2", "-A", self.user_agent,
+        r = subprocess.run(["curl", "-sSfL", "--max-time", "60", "--retry", "2", "--retry-all-errors", "-A", self.user_agent,
                             "-w", SIZE_MARK.decode() + "%{size_download}:%header{content-length}"]
                            + (["-H", "@-"] if auth else []) + [url],
                            input=("Authorization: Bearer %s\n" % token).encode() if auth else None,
