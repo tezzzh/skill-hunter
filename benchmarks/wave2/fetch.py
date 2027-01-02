@@ -90,14 +90,14 @@ class Fetcher:
 
     def _curl(self, url):
         t0 = time.monotonic()
-        token = os.environ.get("GITHUB_TOKEN", "")
-        auth = url.startswith("https://api.github.com/") and token
+        gh_auth = os.environ.get("GITHUB_TOKEN", "")
+        auth = url.startswith("https://api.github.com/") and gh_auth
         # curl, not urllib: the pilot machine's python.org 3.9 build has no CA bundle
         # (CERTIFICATE_VERIFY_FAILED), while curl uses the system trust store.
         r = subprocess.run(["curl", "-sSfL", "--max-time", "60", "--retry", "2", "--retry-all-errors", "-A", self.user_agent,
                             "-w", SIZE_MARK.decode() + "%{size_download}:%header{content-length}"]
                            + (["-H", "@-"] if auth else []) + [url],
-                           input=("Authorization: Bearer %s\n" % token).encode() if auth else None,
+                           input=("Authorization: Bearer %s\n" % gh_auth).encode() if auth else None,
                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         self.seconds += time.monotonic() - t0
         self.requests += 1
