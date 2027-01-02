@@ -24,7 +24,7 @@
 set -uo pipefail
 
 # ---- settings (override in scripts/verify-docs.conf) -------------------------------------
-DOCS_GLOBS=("*.md" "docs/**/*.md" "skills/**/*.md" ".pi/skills/**/*.md")
+DOCS_GLOBS=("*.md" "docs/**/*.md" "skills/**/*.md" ".pi/skills/**/*.md" "benchmarks/**/*.md")
 SKILL_GLOBS=("skills/*/SKILL.md" ".pi/skills/*/SKILL.md")
 # "path|Heading one|Heading two" — exact heading text after the #'s, any level
 REQUIRED_HEADINGS=("README.md|")
